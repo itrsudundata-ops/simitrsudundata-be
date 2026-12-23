@@ -1,0 +1,22 @@
+{
+  "name": "simitrsudundata-backend",
+  "version": "2.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/api"
+  ],
+  "scripts": {
+    "build": "npm run build -w @simita/shared && npm run build -w @simita/api",
+    "dev": "npm run build -w @simita/shared && npm run dev -w @simita/api",
+    "start": "npm run start -w @simita/api",
+    "test": "node --test apps/api/test/core.test.mjs",
+    "prisma:pull": "npm run prisma:pull -w @simita/api",
+    "prisma:generate": "npm run prisma:generate -w @simita/api",
+    "provision:admin": "npm run provision:admin -w @simita/api --",
+    "backup:inventory": "npm run backup:inventory -w @simita/api"
+  }
+}

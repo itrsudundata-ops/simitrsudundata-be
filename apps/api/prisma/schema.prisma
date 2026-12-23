@@ -1,0 +1,1226 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model app_config {
+  k          String @id @db.VarChar(80)
+  v          String @db.Text
+  keterangan String @default("") @db.VarChar(255)
+}
+
+model app_refs {
+  id        Int            @id @default(autoincrement())
+  jenis     app_refs_jenis
+  nilai     String         @db.VarChar(120)
+  parent_id Int?
+  urutan    Int            @default(0)
+
+  @@unique([jenis, nilai], map: "uq_ref")
+  @@index([parent_id], map: "idx_app_refs_parent")
+}
+
+model eval_assessments {
+  id          String   @id @db.VarChar(30)
+  tanggal     DateTime @db.Date
+  map_id      String   @db.VarChar(30)
+  ruangan     String   @default("") @db.VarChar(120)
+  nama_user   String   @default("") @db.VarChar(150)
+  module_id   String   @db.VarChar(30)
+  nama_modul  String   @default("") @db.VarChar(150)
+  feature_id  String   @db.VarChar(30)
+  nama_fitur  String   @default("") @db.VarChar(180)
+  paham       String   @db.VarChar(30)
+  kemampuan   String   @db.VarChar(30)
+  kendala     String   @db.Text
+  evaluator   String   @default("") @db.VarChar(150)
+  dibuat_pada DateTime @db.DateTime(0)
+  diubah_pada DateTime @db.DateTime(0)
+
+  @@index([feature_id], map: "idx_eva_ftr")
+  @@index([map_id], map: "idx_eva_map")
+  @@index([module_id], map: "idx_eva_mod")
+}
+
+model eval_features {
+  id          String   @id @db.VarChar(30)
+  module_id   String   @db.VarChar(30)
+  nama        String   @db.VarChar(180)
+  deskripsi   String   @db.Text
+  urutan      Int      @default(0)
+  status      String   @default("Aktif") @db.VarChar(20)
+  dibuat_pada DateTime @db.DateTime(0)
+  diubah_pada DateTime @db.DateTime(0)
+
+  @@index([module_id], map: "idx_evf_mod")
+}
+
+model eval_files {
+  id            String   @id @db.VarChar(40)
+  map_id        String   @db.VarChar(30)
+  feature_id    String   @db.VarChar(30)
+  ruangan       String   @default("") @db.VarChar(120)
+  nama_user     String   @default("") @db.VarChar(150)
+  nama_modul    String   @default("") @db.VarChar(150)
+  nama_fitur    String   @default("") @db.VarChar(180)
+  nama          String   @db.VarChar(200)
+  keterangan    String   @default("") @db.VarChar(350)
+  tipe          String   @default("application/octet-stream") @db.VarChar(120)
+  ukuran_kb     Decimal  @default(0.0) @db.Decimal(10, 1)
+  file_id       String   @unique(map: "uq_evfile_id") @db.VarChar(120)
+  url           String   @default("") @db.VarChar(255)
+  diunggah_oleh String   @default("") @db.VarChar(150)
+  waktu_unggah  DateTime @db.DateTime(0)
+
+  @@index([map_id, feature_id], map: "idx_evfile_mf")
+}
+
+model eval_modules {
+  id                  String   @id @db.VarChar(30)
+  nama                String   @db.VarChar(150)
+  deskripsi           String   @db.Text
+  urutan              Int      @default(0)
+  status              String   @default("Aktif") @db.VarChar(20)
+  pic_user_id         String?  @db.VarChar(20)
+  evaluation_interval String   @default("1_month") @db.VarChar(20)
+  dibuat_pada         DateTime @db.DateTime(0)
+  diubah_pada         DateTime @db.DateTime(0)
+  users               users?   @relation(fields: [pic_user_id], references: [id], onUpdate: Restrict, map: "fk_evm_pic_user")
+
+  @@index([pic_user_id], map: "idx_evm_pic_user")
+}
+
+model eval_users {
+  id            String   @id @db.VarChar(30)
+  room_id       Int?
+  ruangan       String   @db.VarChar(120)
+  nama          String   @db.VarChar(150)
+  jabatan       String   @default("") @db.VarChar(150)
+  username      String   @default("") @db.VarChar(80)
+  supervisor_id String?  @db.VarChar(20)
+  status        String   @default("Aktif") @db.VarChar(20)
+  dibuat_pada   DateTime @db.DateTime(0)
+  diubah_pada   DateTime @db.DateTime(0)
+  ruangan_rel   ruangan? @relation(fields: [room_id], references: [id], onUpdate: Restrict, map: "fk_evu_room")
+  users         users?   @relation(fields: [supervisor_id], references: [id], onUpdate: Restrict, map: "fk_evu_supervisor")
+
+  @@index([room_id], map: "idx_evu_room")
+  @@index([supervisor_id], map: "idx_evu_supervisor")
+}
+
+model inventory_archive_requests {
+  id            String                                 @id @db.VarChar(40)
+  entity_type   inventory_archive_requests_entity_type
+  entity_id     String                                 @db.VarChar(40)
+  reason        String                                 @db.Text
+  requested_by  String                                 @default("") @db.VarChar(150)
+  requested_at  DateTime                               @db.DateTime(0)
+  status        inventory_archive_requests_status      @default(pending)
+  reviewed_by   String                                 @default("") @db.VarChar(150)
+  reviewed_at   DateTime?                              @db.DateTime(0)
+  decision_note String                                 @db.Text
+
+  @@index([entity_type, entity_id], map: "idx_inventory_archive_entity")
+  @@index([status, requested_at], map: "idx_inventory_archive_pending")
+}
+
+model inventory_asset_history {
+  id          String                             @id @db.VarChar(40)
+  asset_id    String                             @db.VarChar(40)
+  event_type  inventory_asset_history_event_type
+  event_date  DateTime                           @db.Date
+  description String                             @db.Text
+  room_from   String                             @default("") @db.VarChar(150)
+  room_to     String                             @default("") @db.VarChar(150)
+  cost        Decimal                            @default(0.00) @db.Decimal(14, 2)
+  created_by  String                             @default("") @db.VarChar(150)
+  created_at  DateTime                           @db.DateTime(0)
+
+  @@index([asset_id, event_date], map: "idx_inventory_history_asset_date")
+}
+
+model inventory_asset_tickets {
+  asset_id   String   @db.VarChar(40)
+  ticket_no  String   @db.VarChar(30)
+  created_by String   @default("") @db.VarChar(150)
+  created_at DateTime @db.DateTime(0)
+
+  @@id([asset_id, ticket_no])
+  @@index([ticket_no], map: "idx_inventory_asset_ticket_no")
+}
+
+model inventory_asset_verifications {
+  id            String                               @id @db.VarChar(40)
+  asset_id      String                               @db.VarChar(40)
+  result        inventory_asset_verifications_result
+  notes         String                               @db.Text
+  verified_by   String                               @default("") @db.VarChar(150)
+  verified_at   DateTime                             @db.DateTime(0)
+  status        inventory_asset_verifications_status @default(pending)
+  confirmed_by  String                               @default("") @db.VarChar(150)
+  confirmed_at  DateTime?                            @db.DateTime(0)
+  decision_note String                               @db.Text
+
+  @@index([asset_id, status], map: "idx_inventory_verification_asset")
+  @@index([status, verified_at], map: "idx_inventory_verification_pending")
+}
+
+model inventory_assets {
+  id                    String                  @id @db.VarChar(40)
+  asset_code            String                  @unique(map: "uq_inventory_asset_code") @db.VarChar(80)
+  serial_no             String?                 @unique(map: "uq_inventory_asset_serial") @db.VarChar(150)
+  asset_type            String                  @default("PC") @db.VarChar(40)
+  asset_name            String                  @db.VarChar(150)
+  group_name            String                  @default("") @db.VarChar(120)
+  room_name             String                  @db.VarChar(150)
+  hostname              String                  @default("") @db.VarChar(120)
+  responsible           String                  @default("") @db.VarChar(150)
+  manufacturer          String                  @default("") @db.VarChar(100)
+  model                 String                  @default("") @db.VarChar(150)
+  processor             String                  @default("") @db.VarChar(150)
+  ram_gb                Decimal?                @db.Decimal(8, 2)
+  storage_type          String                  @default("") @db.VarChar(40)
+  storage_gb            Int?                    @db.UnsignedInt
+  os_name               String                  @default("") @db.VarChar(150)
+  ip_address            String                  @default("") @db.VarChar(45)
+  acquisition_date      DateTime?               @db.Date
+  acquisition_year      Int?                    @db.UnsignedSmallInt
+  purchase_price        Decimal                 @default(0.00) @db.Decimal(14, 2)
+  procurement_source    String                  @default("") @db.VarChar(150)
+  funding_source        String                  @default("") @db.VarChar(150)
+  vendor_name           String                  @default("") @db.VarChar(150)
+  warranty_start_date   DateTime?               @db.Date
+  warranty_end_date     DateTime?               @db.Date
+  condition_status      String                  @default("Baik") @db.VarChar(30)
+  accessories           String                  @db.Text
+  next_maintenance_date DateTime?               @db.Date
+  status                inventory_assets_status @default(active)
+  archived_at           DateTime?               @db.DateTime(0)
+  created_by            String                  @default("") @db.VarChar(150)
+  updated_by            String                  @default("") @db.VarChar(150)
+  created_at            DateTime                @db.DateTime(0)
+  updated_at            DateTime                @db.DateTime(0)
+
+  @@index([acquisition_year], map: "idx_inventory_asset_acquired")
+  @@index([next_maintenance_date], map: "idx_inventory_asset_maintenance")
+  @@index([group_name, room_name, status], map: "idx_inventory_asset_room")
+  @@index([warranty_end_date], map: "idx_inventory_asset_warranty")
+}
+
+model inventory_audit_log {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  actor_id    String   @default("") @db.VarChar(20)
+  actor_name  String   @default("") @db.VarChar(150)
+  action      String   @db.VarChar(40)
+  entity_type String   @db.VarChar(40)
+  entity_id   String   @default("") @db.VarChar(40)
+  before_json String?  @db.LongText
+  after_json  String?  @db.LongText
+  created_at  DateTime @db.DateTime(0)
+
+  @@index([created_at], map: "idx_inventory_audit_created")
+  @@index([entity_type, entity_id, created_at], map: "idx_inventory_audit_entity")
+}
+
+model inventory_backup_runs {
+  id           String   @id @db.VarChar(40)
+  created_by   String   @default("") @db.VarChar(150)
+  created_at   DateTime @db.DateTime(0)
+  record_count Int      @default(0) @db.UnsignedInt
+
+  @@index([created_at], map: "idx_inventory_backup_created")
+}
+
+model inventory_disposal_files {
+  id         String                             @id @db.VarChar(40)
+  request_id String                             @db.VarChar(40)
+  file_kind  inventory_disposal_files_file_kind
+  file_id    String                             @unique(map: "uq_inventory_disposal_file_id") @db.VarChar(80)
+  file_name  String                             @db.VarChar(255)
+  created_by String                             @default("") @db.VarChar(150)
+  created_at DateTime                           @db.DateTime(0)
+
+  @@index([request_id, file_kind], map: "idx_inventory_disposal_file_request")
+}
+
+model inventory_disposal_requests {
+  id               String                             @id @db.VarChar(40)
+  request_no       String                             @unique(map: "uq_inventory_disposal_request_no") @db.VarChar(40)
+  asset_id         String                             @db.VarChar(40)
+  reason           String                             @db.Text
+  condition_status String                             @db.VarChar(30)
+  status           inventory_disposal_requests_status @default(pending)
+  requested_by_id  String                             @default("") @db.VarChar(20)
+  requested_by     String                             @default("") @db.VarChar(150)
+  requested_at     DateTime                           @db.DateTime(0)
+  reviewed_by      String                             @default("") @db.VarChar(150)
+  reviewed_at      DateTime?                          @db.DateTime(0)
+  decision_note    String                             @db.Text
+  final_status     String                             @default("") @db.VarChar(30)
+  updated_at       DateTime                           @db.DateTime(0)
+
+  @@index([asset_id, status], map: "idx_inventory_disposal_asset")
+  @@index([status, requested_at], map: "idx_inventory_disposal_status")
+}
+
+model inventory_external_services {
+  id                    String                             @id @db.VarChar(40)
+  asset_id              String                             @db.VarChar(40)
+  ticket_no             String                             @default("") @db.VarChar(30)
+  vendor_name           String                             @db.VarChar(150)
+  sent_date             DateTime                           @db.Date
+  estimated_return_date DateTime?                          @db.Date
+  returned_date         DateTime?                          @db.Date
+  estimated_cost        Decimal                            @default(0.00) @db.Decimal(14, 2)
+  actual_cost           Decimal                            @default(0.00) @db.Decimal(14, 2)
+  diagnosis             String                             @db.Text
+  action_taken          String                             @db.Text
+  notes                 String                             @db.Text
+  status                inventory_external_services_status @default(sent)
+  created_by            String                             @default("") @db.VarChar(150)
+  updated_by            String                             @default("") @db.VarChar(150)
+  created_at            DateTime                           @db.DateTime(0)
+  updated_at            DateTime                           @db.DateTime(0)
+
+  @@index([asset_id, sent_date], map: "idx_inventory_external_asset")
+  @@index([status, estimated_return_date], map: "idx_inventory_external_status")
+  @@index([ticket_no], map: "idx_inventory_external_ticket")
+}
+
+model inventory_ip_allocations {
+  id              String                                   @id @db.VarChar(40)
+  ip_address      String                                   @unique(map: "uq_inventory_ip_address") @db.VarChar(45)
+  subnet          String                                   @db.VarChar(64)
+  vlan            String                                   @default("") @db.VarChar(30)
+  device_name     String                                   @db.VarChar(150)
+  asset_id        String                                   @default("") @db.VarChar(40)
+  point_id        String                                   @default("") @db.VarChar(40)
+  room_name       String                                   @db.VarChar(150)
+  allocation_type inventory_ip_allocations_allocation_type @default(static)
+  status          inventory_ip_allocations_status          @default(allocated)
+  notes           String                                   @db.Text
+  created_by      String                                   @default("") @db.VarChar(150)
+  updated_by      String                                   @default("") @db.VarChar(150)
+  created_at      DateTime                                 @db.DateTime(0)
+  updated_at      DateTime                                 @db.DateTime(0)
+
+  @@index([asset_id], map: "idx_inventory_ip_asset")
+  @@index([point_id], map: "idx_inventory_ip_point")
+  @@index([room_name, status], map: "idx_inventory_ip_room_status")
+}
+
+model inventory_maintenance_parts {
+  id             String   @id @db.VarChar(40)
+  maintenance_id String   @db.VarChar(40)
+  stock_item_id  String   @db.VarChar(40)
+  movement_id    String   @db.VarChar(40)
+  item_code      String   @db.VarChar(40)
+  item_name      String   @db.VarChar(150)
+  quantity       Decimal  @db.Decimal(14, 3)
+  unit           String   @db.VarChar(30)
+  created_at     DateTime @db.DateTime(0)
+
+  @@index([movement_id], map: "idx_inventory_maintenance_parts_movement")
+  @@index([maintenance_id], map: "idx_inventory_maintenance_parts_record")
+}
+
+model inventory_maintenance_records {
+  id               String                                         @id @db.VarChar(40)
+  asset_id         String                                         @db.VarChar(40)
+  schedule_id      String?                                        @db.VarChar(40)
+  maintenance_type inventory_maintenance_records_maintenance_type
+  ticket_no        String                                         @default("") @db.VarChar(30)
+  maintenance_date DateTime                                       @db.Date
+  diagnosis        String                                         @db.Text
+  action_taken     String                                         @db.Text
+  checklist_result String                                         @db.Text
+  technician_id    String                                         @default("") @db.VarChar(20)
+  technician_name  String                                         @default("") @db.VarChar(150)
+  duration_minutes Int                                            @default(0) @db.UnsignedInt
+  cost             Decimal                                        @default(0.00) @db.Decimal(14, 2)
+  notes            String                                         @db.Text
+  created_by       String                                         @default("") @db.VarChar(150)
+  created_at       DateTime                                       @db.DateTime(0)
+
+  @@index([asset_id, maintenance_date], map: "idx_inventory_maintenance_asset_date")
+  @@index([schedule_id, maintenance_date], map: "idx_inventory_maintenance_schedule")
+  @@index([ticket_no], map: "idx_inventory_maintenance_ticket")
+}
+
+model inventory_master_data {
+  id           String                             @id @db.VarChar(40)
+  catalog_type inventory_master_data_catalog_type
+  parent_id    String?                            @db.VarChar(40)
+  subtype      String                             @default("") @db.VarChar(30)
+  name         String                             @db.VarChar(150)
+  detail       String                             @default("") @db.VarChar(255)
+  phone        String                             @default("") @db.VarChar(60)
+  email        String                             @default("") @db.VarChar(150)
+  address      String                             @default("") @db.VarChar(255)
+  is_active    Boolean                            @default(true)
+  created_by   String                             @default("") @db.VarChar(150)
+  created_at   DateTime                           @db.DateTime(0)
+  updated_at   DateTime                           @db.DateTime(0)
+
+  @@unique([catalog_type, parent_id, name], map: "uq_inventory_master_name")
+  @@index([parent_id], map: "idx_inventory_master_parent")
+  @@index([catalog_type, is_active, name], map: "idx_inventory_master_type")
+}
+
+model inventory_network_files {
+  id          String                              @id @db.VarChar(40)
+  entity_type inventory_network_files_entity_type
+  entity_id   String                              @db.VarChar(40)
+  file_kind   inventory_network_files_file_kind
+  file_id     String                              @unique(map: "uq_inventory_network_file_id") @db.VarChar(80)
+  file_name   String                              @db.VarChar(255)
+  notes       String                              @default("") @db.VarChar(300)
+  created_by  String                              @default("") @db.VarChar(150)
+  created_at  DateTime                            @db.DateTime(0)
+
+  @@index([entity_type, entity_id, file_kind], map: "idx_inventory_network_file_entity")
+}
+
+model inventory_network_incidents {
+  id               String                             @id @db.VarChar(40)
+  incident_no      String                             @unique(map: "uq_inventory_network_incident_no") @db.VarChar(40)
+  incident_at      DateTime                           @db.DateTime(0)
+  room_name        String                             @db.VarChar(150)
+  asset_id         String                             @default("") @db.VarChar(40)
+  point_id         String                             @default("") @db.VarChar(40)
+  cause            String                             @db.Text
+  action_taken     String                             @db.Text
+  downtime_minutes Int                                @default(0) @db.UnsignedInt
+  status           inventory_network_incidents_status @default(open)
+  resolved_at      DateTime?                          @db.DateTime(0)
+  created_by       String                             @default("") @db.VarChar(150)
+  updated_by       String                             @default("") @db.VarChar(150)
+  created_at       DateTime                           @db.DateTime(0)
+  updated_at       DateTime                           @db.DateTime(0)
+
+  @@index([room_name, incident_at], map: "idx_inventory_network_incident_room")
+  @@index([status, incident_at], map: "idx_inventory_network_incident_status")
+}
+
+model inventory_network_points {
+  id              String                              @id @db.VarChar(40)
+  point_code      String                              @unique(map: "uq_inventory_network_point_code") @db.VarChar(60)
+  room_name       String                              @db.VarChar(150)
+  point_type      inventory_network_points_point_type @default(data)
+  cable_type      String                              @default("") @db.VarChar(60)
+  switch_asset_id String                              @default("") @db.VarChar(40)
+  switch_port     String                              @default("") @db.VarChar(40)
+  vlan            String                              @default("") @db.VarChar(30)
+  status          inventory_network_points_status     @default(active)
+  notes           String                              @db.Text
+  created_by      String                              @default("") @db.VarChar(150)
+  updated_by      String                              @default("") @db.VarChar(150)
+  created_at      DateTime                            @db.DateTime(0)
+  updated_at      DateTime                            @db.DateTime(0)
+
+  @@index([room_name, status], map: "idx_inventory_network_point_room")
+  @@index([switch_asset_id, switch_port], map: "idx_inventory_network_point_switch")
+}
+
+model inventory_network_request_materials {
+  id            String   @id @db.VarChar(40)
+  request_id    String   @db.VarChar(40)
+  stock_item_id String   @db.VarChar(40)
+  movement_id   String   @db.VarChar(40)
+  item_code     String   @db.VarChar(40)
+  item_name     String   @db.VarChar(150)
+  quantity      Decimal  @db.Decimal(14, 3)
+  unit          String   @db.VarChar(30)
+  created_at    DateTime @db.DateTime(0)
+
+  @@index([movement_id], map: "idx_inventory_network_material_movement")
+  @@index([request_id], map: "idx_inventory_network_material_request")
+}
+
+model inventory_network_requests {
+  id                String                                  @id @db.VarChar(40)
+  request_no        String                                  @unique(map: "uq_inventory_network_request_no") @db.VarChar(40)
+  request_type      inventory_network_requests_request_type @default(new_point)
+  requester_id      String                                  @default("") @db.VarChar(20)
+  requester_name    String                                  @default("") @db.VarChar(150)
+  unit_name         String                                  @default("") @db.VarChar(120)
+  room_name         String                                  @db.VarChar(150)
+  reason            String                                  @db.Text
+  priority          inventory_network_requests_priority     @default(normal)
+  requested_date    DateTime                                @db.Date
+  scheduled_date    DateTime?                               @db.Date
+  technician_id     String                                  @default("") @db.VarChar(20)
+  technician_name   String                                  @default("") @db.VarChar(150)
+  status            inventory_network_requests_status       @default(submitted)
+  progress          Int                                     @default(0) @db.UnsignedTinyInt
+  result            String                                  @db.Text
+  connectivity_test String                                  @db.Text
+  point_id          String                                  @default("") @db.VarChar(40)
+  point_code        String                                  @default("") @db.VarChar(60)
+  point_type        inventory_network_requests_point_type   @default(data)
+  cable_type        String                                  @default("") @db.VarChar(60)
+  switch_asset_id   String                                  @default("") @db.VarChar(40)
+  switch_port       String                                  @default("") @db.VarChar(40)
+  vlan              String                                  @default("") @db.VarChar(30)
+  completed_at      DateTime?                               @db.DateTime(0)
+  notes             String                                  @db.Text
+  created_by        String                                  @default("") @db.VarChar(150)
+  updated_by        String                                  @default("") @db.VarChar(150)
+  created_at        DateTime                                @db.DateTime(0)
+  updated_at        DateTime                                @db.DateTime(0)
+
+  @@index([room_name, requested_date], map: "idx_inventory_network_request_room")
+  @@index([status, requested_date], map: "idx_inventory_network_request_status")
+}
+
+model inventory_pm_schedules {
+  id                 String                           @id @db.VarChar(40)
+  asset_id           String                           @db.VarChar(40)
+  frequency          inventory_pm_schedules_frequency
+  next_due_date      DateTime                         @db.Date
+  checklist_template String                           @db.Text
+  technician_id      String                           @default("") @db.VarChar(20)
+  technician_name    String                           @default("") @db.VarChar(150)
+  is_active          Boolean                          @default(true)
+  notes              String                           @db.Text
+  created_by         String                           @default("") @db.VarChar(150)
+  updated_by         String                           @default("") @db.VarChar(150)
+  created_at         DateTime                         @db.DateTime(0)
+  updated_at         DateTime                         @db.DateTime(0)
+
+  @@index([asset_id, is_active], map: "idx_inventory_pm_asset")
+  @@index([is_active, next_due_date], map: "idx_inventory_pm_due")
+}
+
+model inventory_procurement_requests {
+  id              String                                  @id @db.VarChar(40)
+  request_no      String                                  @unique(map: "uq_inventory_procurement_request_no") @db.VarChar(40)
+  group_name      String                                  @default("") @db.VarChar(120)
+  room_name       String                                  @db.VarChar(150)
+  asset_type      String                                  @db.VarChar(40)
+  quantity        Int                                     @default(1) @db.UnsignedInt
+  reason          String                                  @db.Text
+  priority        inventory_procurement_requests_priority @default(normal)
+  status          inventory_procurement_requests_status   @default(submitted)
+  requested_by_id String                                  @default("") @db.VarChar(20)
+  requested_by    String                                  @default("") @db.VarChar(150)
+  requested_at    DateTime                                @db.DateTime(0)
+  reviewed_by     String                                  @default("") @db.VarChar(150)
+  reviewed_at     DateTime?                               @db.DateTime(0)
+  received_by     String                                  @default("") @db.VarChar(150)
+  received_at     DateTime?                               @db.DateTime(0)
+  decision_note   String                                  @db.Text
+  updated_by      String                                  @default("") @db.VarChar(150)
+  updated_at      DateTime                                @db.DateTime(0)
+
+  @@index([status, requested_at], map: "idx_inventory_procurement_status")
+  @@index([group_name, room_name, asset_type], map: "idx_inventory_procurement_unit_category")
+}
+
+model inventory_proposals {
+  id             String                            @id @db.VarChar(40)
+  proposal_type  inventory_proposals_proposal_type
+  group_name     String                            @default("") @db.VarChar(120)
+  room_name      String                            @default("") @db.VarChar(150)
+  description    String                            @db.Text
+  quantity       Int                               @default(1) @db.UnsignedInt
+  estimated_cost Decimal                           @default(0.00) @db.Decimal(14, 2)
+  status         inventory_proposals_status        @default(pending)
+  proposed_by    String                            @default("") @db.VarChar(150)
+  proposed_at    DateTime                          @db.DateTime(0)
+  reviewed_by    String                            @default("") @db.VarChar(150)
+  reviewed_at    DateTime?                         @db.DateTime(0)
+  decision_note  String                            @db.Text
+
+  @@index([status, proposed_at], map: "idx_inventory_proposal_status")
+}
+
+model inventory_records {
+  id                String   @id @db.VarChar(40)
+  year              Int      @db.UnsignedSmallInt
+  group_name        String   @default("") @db.VarChar(120)
+  room_name         String   @db.VarChar(150)
+  pc_total          Int      @default(0) @db.UnsignedInt
+  pc_current_year   Int      @default(0) @db.UnsignedInt
+  pc_previous_year  Int      @default(0) @db.UnsignedInt
+  pc_older          Int      @default(0) @db.UnsignedInt
+  ram_below_8       Int      @default(0) @db.UnsignedInt
+  pc_minimum        Int      @default(0) @db.UnsignedInt
+  pc_need           Int      @default(0) @db.UnsignedInt
+  lan_info          String   @default("") @db.VarChar(255)
+  wifi_info         String   @default("") @db.VarChar(255)
+  pc_no_network     Int      @default(0) @db.UnsignedInt
+  notes             String   @db.Text
+  hardware_notes    String   @db.Text
+  upgrade_monitor   Int      @default(0) @db.UnsignedInt
+  upgrade_ssd       Int      @default(0) @db.UnsignedInt
+  upgrade_ram       Int      @default(0) @db.UnsignedInt
+  upgrade_mobo      Int      @default(0) @db.UnsignedInt
+  upgrade_processor Int      @default(0) @db.UnsignedInt
+  upgrade_service   Int      @default(0) @db.UnsignedInt
+  created_by        String   @default("") @db.VarChar(150)
+  updated_by        String   @default("") @db.VarChar(150)
+  created_at        DateTime @db.DateTime(0)
+  updated_at        DateTime @db.DateTime(0)
+
+  @@unique([year, group_name, room_name], map: "uq_inventory_year_room")
+  @@index([year, group_name], map: "idx_inventory_year_group")
+}
+
+model inventory_reporter_tickets {
+  ticket_no   String   @id @db.VarChar(30)
+  reporter_id String   @db.VarChar(20)
+  asset_id    String   @default("") @db.VarChar(40)
+  created_at  DateTime @db.DateTime(0)
+
+  @@index([reporter_id, created_at], map: "idx_inventory_reporter_ticket_user")
+}
+
+model inventory_role_assignments {
+  user_id        String                                    @id @db.VarChar(20)
+  inventory_role inventory_role_assignments_inventory_role
+  unit_scope     String                                    @default("") @db.VarChar(150)
+  created_by     String                                    @default("") @db.VarChar(150)
+  updated_at     DateTime                                  @db.DateTime(0)
+
+  @@index([inventory_role, unit_scope], map: "idx_inventory_role_scope")
+}
+
+model inventory_room_archives {
+  record_id     String   @id @db.VarChar(40)
+  snapshot_json String   @db.LongText
+  archived_by   String   @default("") @db.VarChar(150)
+  archived_at   DateTime @db.DateTime(0)
+}
+
+model inventory_room_meta {
+  record_id             String   @id @db.VarChar(40)
+  pc_shortage           Int      @default(0) @db.UnsignedInt
+  network_points_needed Int      @default(0) @db.UnsignedInt
+  unallocated_need      Int      @default(0) @db.UnsignedInt
+  updated_by            String   @default("") @db.VarChar(150)
+  updated_at            DateTime @db.DateTime(0)
+
+  @@index([updated_at], map: "idx_inventory_room_meta_updated")
+}
+
+model inventory_software {
+  id                String                    @id @db.VarChar(40)
+  product_name      String                    @db.VarChar(180)
+  vendor            String                    @default("") @db.VarChar(150)
+  version           String                    @default("") @db.VarChar(100)
+  license_type      String                    @default("") @db.VarChar(80)
+  license_count     Int                       @default(1) @db.UnsignedInt
+  used_count        Int                       @default(0) @db.UnsignedInt
+  license_reference String                    @default("") @db.VarChar(150)
+  group_name        String                    @default("") @db.VarChar(120)
+  room_name         String                    @default("") @db.VarChar(150)
+  expires_on        DateTime?                 @db.Date
+  notes             String                    @db.Text
+  status            inventory_software_status @default(active)
+  created_by        String                    @default("") @db.VarChar(150)
+  updated_by        String                    @default("") @db.VarChar(150)
+  created_at        DateTime                  @db.DateTime(0)
+  updated_at        DateTime                  @db.DateTime(0)
+
+  @@index([status, expires_on], map: "idx_inventory_software_expiry")
+  @@index([group_name, room_name], map: "idx_inventory_software_room")
+}
+
+model inventory_stock_items {
+  id            String   @id @db.VarChar(40)
+  item_code     String   @unique(map: "uq_inventory_stock_code") @db.VarChar(40)
+  name          String   @db.VarChar(150)
+  category      String   @default("") @db.VarChar(80)
+  unit          String   @default("pcs") @db.VarChar(30)
+  current_stock Decimal  @default(0.000) @db.Decimal(14, 3)
+  minimum_stock Decimal  @default(0.000) @db.Decimal(14, 3)
+  notes         String   @db.Text
+  is_active     Boolean  @default(true)
+  created_by    String   @default("") @db.VarChar(150)
+  updated_by    String   @default("") @db.VarChar(150)
+  created_at    DateTime @db.DateTime(0)
+  updated_at    DateTime @db.DateTime(0)
+
+  @@index([is_active, current_stock, minimum_stock], map: "idx_inventory_stock_active_level")
+}
+
+model inventory_stock_movements {
+  id                  String                                  @id @db.VarChar(40)
+  item_id             String                                  @db.VarChar(40)
+  movement_type       inventory_stock_movements_movement_type
+  item_code           String                                  @db.VarChar(40)
+  item_name           String                                  @db.VarChar(150)
+  category            String                                  @default("") @db.VarChar(80)
+  unit                String                                  @db.VarChar(30)
+  movement_date       DateTime                                @db.Date
+  quantity            Decimal                                 @db.Decimal(14, 3)
+  stock_balance_after Decimal                                 @db.Decimal(14, 3)
+  unit_price          Decimal                                 @default(0.00) @db.Decimal(14, 2)
+  reference_no        String                                  @default("") @db.VarChar(100)
+  vendor_name         String                                  @default("") @db.VarChar(150)
+  condition_status    String                                  @default("") @db.VarChar(30)
+  room_name           String                                  @default("") @db.VarChar(150)
+  purpose             String                                  @db.Text
+  notes               String                                  @db.Text
+  created_by          String                                  @default("") @db.VarChar(150)
+  created_at          DateTime                                @db.DateTime(0)
+
+  @@index([item_id, movement_date, created_at], map: "idx_inventory_stock_movement_item_date")
+  @@index([movement_type, movement_date], map: "idx_inventory_stock_movement_type_date")
+}
+
+model inventory_years {
+  year       Int      @id @db.UnsignedSmallInt
+  created_by String   @default("") @db.VarChar(150)
+  created_at DateTime @db.DateTime(0)
+}
+
+model kpi_indicators {
+  id               String   @id @db.VarChar(30)
+  code             String   @unique(map: "uq_kpi_ind_code") @db.VarChar(50)
+  name             String   @db.VarChar(180)
+  category         String   @default("") @db.VarChar(100)
+  calculation_type String   @default("higher_better") @db.VarChar(30)
+  unit             String   @default("") @db.VarChar(50)
+  default_weight   Decimal  @default(0.00) @db.Decimal(10, 2)
+  description      String   @db.Text
+  is_active        Boolean  @default(true)
+  created_at       DateTime @db.DateTime(0)
+}
+
+model kpi_periods {
+  id         String   @id @db.VarChar(30)
+  name       String   @unique(map: "uq_kpi_period_name") @db.VarChar(150)
+  start_date DateTime @db.Date
+  end_date   DateTime @db.Date
+  status     String   @default("draft") @db.VarChar(20)
+  created_at DateTime @db.DateTime(0)
+}
+
+model kpi_realizations {
+  id              String    @id @db.VarChar(30)
+  target_id       String    @db.VarChar(30)
+  period_id       String    @db.VarChar(30)
+  indicator_id    String    @db.VarChar(30)
+  submitted_by    String    @default("") @db.VarChar(150)
+  entry_date      DateTime  @db.Date
+  actual_value    Decimal?  @db.Decimal(14, 2)
+  achievement_pct Decimal   @default(0.00) @db.Decimal(10, 2)
+  weighted_score  Decimal   @default(0.00) @db.Decimal(10, 2)
+  notes           String    @db.Text
+  evidence_url    String    @default("") @db.VarChar(500)
+  approval_status String    @default("draft") @db.VarChar(20)
+  reviewed_by     String    @default("") @db.VarChar(150)
+  reviewed_at     DateTime? @db.DateTime(0)
+  review_notes    String    @db.Text
+  created_at      DateTime  @db.DateTime(0)
+  updated_at      DateTime  @db.DateTime(0)
+
+  @@index([period_id], map: "idx_rea_period")
+  @@index([target_id], map: "idx_rea_target")
+}
+
+model kpi_targets {
+  id           String   @id @db.VarChar(30)
+  period_id    String   @db.VarChar(30)
+  indicator_id String   @db.VarChar(30)
+  user_id      String   @db.VarChar(20)
+  user_name    String   @default("") @db.VarChar(150)
+  team_name    String   @default("") @db.VarChar(120)
+  target_value Decimal  @default(0.00) @db.Decimal(14, 2)
+  weight       Decimal  @default(0.00) @db.Decimal(10, 2)
+  notes        String   @db.Text
+  created_at   DateTime @db.DateTime(0)
+
+  @@index([period_id], map: "idx_tgt_period")
+  @@index([user_id], map: "idx_tgt_user")
+}
+
+model logbook_days {
+  tanggal     DateTime @id @db.Date
+  rencana     String   @db.Text
+  catatan     String   @db.Text
+  dibuat_oleh String   @default("") @db.VarChar(80)
+  dibuat_pada DateTime @db.DateTime(0)
+  diubah_pada DateTime @db.DateTime(0)
+}
+
+model logbook_files {
+  id            String   @id @db.VarChar(40)
+  item_id       String   @db.VarChar(40)
+  nama          String   @db.VarChar(200)
+  keterangan    String   @default("") @db.VarChar(350)
+  tipe          String   @default("application/octet-stream") @db.VarChar(120)
+  ukuran_kb     Decimal  @default(0.0) @db.Decimal(10, 1)
+  file_id       String   @unique(map: "uq_lbf_file") @db.VarChar(120)
+  url           String   @default("") @db.VarChar(255)
+  diunggah_oleh String   @default("") @db.VarChar(150)
+  waktu_unggah  DateTime @db.DateTime(0)
+
+  @@index([item_id], map: "idx_lbf_item")
+}
+
+model logbook_items {
+  id            String    @id @db.VarChar(40)
+  tanggal       DateTime  @db.Date
+  aktivitas     String    @db.VarChar(255)
+  status        String    @default("Progress") @db.VarChar(30)
+  prioritas     String    @default("Sedang") @db.VarChar(30)
+  pic           String    @default("") @db.VarChar(150)
+  kendala       String    @db.Text
+  tindak_lanjut String    @db.Text
+  carry_dari    DateTime? @db.Date
+  urutan        Int       @default(0)
+  dibuat_oleh   String    @default("") @db.VarChar(80)
+  dibuat_pada   DateTime  @db.DateTime(0)
+  diubah_pada   DateTime  @db.DateTime(0)
+
+  @@index([tanggal], map: "idx_lb_tgl")
+}
+
+model pic_group_members {
+  group_id Int    @db.UnsignedInt
+  user_id  String @db.VarChar(20)
+
+  @@id([group_id, user_id])
+  @@index([user_id], map: "idx_pic_member_user")
+}
+
+model pic_groups {
+  id            Int               @id @default(autoincrement()) @db.UnsignedInt
+  name          String            @unique(map: "uq_pic_group_name") @db.VarChar(120)
+  password_hash String            @db.VarChar(255)
+  status        pic_groups_status @default(Aktif)
+  created_by    String            @default("") @db.VarChar(150)
+  created_at    DateTime          @db.DateTime(0)
+  updated_at    DateTime          @db.DateTime(0)
+}
+
+model pic_remote_access {
+  id           Int      @id @default(autoincrement()) @db.UnsignedInt
+  room_id      Int      @db.UnsignedInt
+  access_type  String   @db.VarChar(30)
+  access_value String   @db.VarChar(180)
+  device_note  String   @default("") @db.VarChar(180)
+  notes        String   @db.Text
+  created_at   DateTime @db.DateTime(0)
+  updated_at   DateTime @db.DateTime(0)
+
+  @@index([room_id], map: "idx_pic_remote_room")
+}
+
+model pic_room_accounts {
+  id            Int                      @id @default(autoincrement()) @db.UnsignedInt
+  room_id       Int                      @db.UnsignedInt
+  username      String                   @unique(map: "uq_pic_room_account_username") @db.VarChar(80)
+  display_name  String                   @db.VarChar(120)
+  password_hash String                   @db.VarChar(255)
+  status        pic_room_accounts_status @default(Aktif)
+  created_at    DateTime                 @db.DateTime(0)
+  updated_at    DateTime                 @db.DateTime(0)
+
+  @@index([room_id, status], map: "idx_pic_account_room")
+}
+
+model pic_room_sessions {
+  token_hash String   @id @db.Char(64)
+  account_id Int      @db.UnsignedInt
+  expires_at DateTime @db.DateTime(0)
+
+  @@index([account_id], map: "idx_pic_room_session_account")
+  @@index([expires_at], map: "idx_pic_room_session_expiry")
+}
+
+model pic_rooms {
+  id         Int              @id @default(autoincrement()) @db.UnsignedInt
+  group_id   Int              @db.UnsignedInt
+  room_name  String           @unique(map: "uq_pic_room_name") @db.VarChar(120)
+  status     pic_rooms_status @default(Aktif)
+  created_at DateTime         @db.DateTime(0)
+  updated_at DateTime         @db.DateTime(0)
+
+  @@index([group_id, status], map: "idx_pic_room_group")
+}
+
+model pic_simgos_accounts {
+  id                 BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  room_id            Int      @db.UnsignedInt
+  account_name       String   @default("") @db.VarChar(120)
+  username           String   @db.VarChar(120)
+  password_encrypted String   @db.Text
+  notes              String   @db.Text
+  created_at         DateTime @db.DateTime(0)
+  updated_at         DateTime @db.DateTime(0)
+
+  @@index([room_id], map: "idx_pic_simgos_room")
+}
+
+model pic_ticket_assignments {
+  ticket_no         String                                   @id @db.VarChar(30)
+  group_id          Int                                      @db.UnsignedInt
+  assignment_source pic_ticket_assignments_assignment_source @default(Otomatis)
+  assigned_by       String                                   @default("") @db.VarChar(150)
+  assigned_at       DateTime                                 @db.DateTime(0)
+
+  @@index([group_id, assigned_at], map: "idx_pic_ticket_group")
+}
+
+model pic_workspace_logbook {
+  id            BigInt                       @id @default(autoincrement()) @db.UnsignedBigInt
+  group_id      Int                          @db.UnsignedInt
+  room_id       Int?                         @db.UnsignedInt
+  log_date      DateTime                     @db.Date
+  activity      String                       @db.VarChar(220)
+  status        pic_workspace_logbook_status @default(Progress)
+  notes         String                       @db.Text
+  created_by_id String                       @default("") @db.VarChar(20)
+  created_by    String                       @default("") @db.VarChar(150)
+  created_at    DateTime                     @db.DateTime(0)
+
+  @@index([group_id, log_date], map: "idx_pic_workspace_logbook")
+}
+
+model rate_limits {
+  rl_key     String   @id @db.VarChar(100)
+  hits       Int      @default(0)
+  expires_at DateTime @db.DateTime(0)
+}
+
+model ruangan {
+  id         Int            @id @default(autoincrement())
+  kode       String         @default("") @db.VarChar(30)
+  nama       String         @unique(map: "uq_ruangan_nama") @db.VarChar(120)
+  status     ruangan_status @default(Aktif)
+  eval_users eval_users[]
+}
+
+model stored_files {
+  file_id    String   @id @db.VarChar(120)
+  rel_path   String   @db.VarChar(255)
+  orig_name  String   @db.VarChar(200)
+  mime_type  String   @db.VarChar(120)
+  size_bytes BigInt   @default(0) @db.UnsignedBigInt
+  created_at DateTime @db.DateTime(0)
+}
+
+model ticket_access_tokens {
+  no_tiket   String  @id @db.VarChar(30)
+  token_hash String  @db.Char(64)
+  tickets    tickets @relation(fields: [no_tiket], references: [no_tiket], onDelete: Cascade, onUpdate: Restrict, map: "fk_ticket_access_tokens_ticket")
+}
+
+model ticket_evidence {
+  id            String   @id @db.VarChar(40)
+  no_tiket      String   @db.VarChar(30)
+  nama          String   @db.VarChar(200)
+  keterangan    String   @default("") @db.VarChar(500)
+  tipe          String   @default("application/octet-stream") @db.VarChar(120)
+  ukuran_kb     Decimal  @default(0.0) @db.Decimal(10, 1)
+  file_id       String   @unique(map: "uq_ev_file") @db.VarChar(120)
+  diunggah_oleh String   @default("") @db.VarChar(120)
+  waktu_unggah  DateTime @db.DateTime(0)
+
+  @@index([no_tiket], map: "idx_ev_tiket")
+}
+
+model tickets {
+  no_tiket             String                @id @db.VarChar(30)
+  tgl_lapor            DateTime              @db.Date
+  waktu_open           DateTime              @db.DateTime(0)
+  ruangan              String                @db.VarChar(120)
+  pelapor              String                @default("") @db.VarChar(120)
+  kontak               String                @default("") @db.VarChar(60)
+  modul                String                @default("") @db.VarChar(120)
+  kategori_induk       String                @default("") @db.VarChar(120)
+  kategori             String                @default("") @db.VarChar(120)
+  deskripsi            String                @db.Text
+  tindakan             String                @db.Text
+  prioritas            String                @default("Sedang") @db.VarChar(30)
+  status               String                @default("Open") @db.VarChar(30)
+  tgl_selesai          DateTime?             @db.Date
+  waktu_selesai        DateTime?             @db.DateTime(0)
+  durasi_jam           Decimal?              @db.Decimal(10, 2)
+  petugas              String                @default("") @db.VarChar(120)
+  petugas_lain         String                @default("") @db.VarChar(255)
+  catatan              String                @db.Text
+  sumber               String                @default("Internal") @db.VarChar(30)
+  jumlah_bukti         Int                   @default(0)
+  rating               Int                   @default(0) @db.UnsignedTinyInt
+  ulasan               String                @db.Text
+  waktu_ulasan         DateTime?             @db.DateTime(0)
+  dibuat_pada          DateTime              @db.DateTime(0)
+  diubah_pada          DateTime              @db.DateTime(0)
+  ticket_access_tokens ticket_access_tokens?
+
+  @@index([petugas], map: "idx_tkt_petugas")
+  @@index([ruangan], map: "idx_tkt_ruang")
+  @@index([status], map: "idx_tkt_status")
+  @@index([tgl_lapor], map: "idx_tkt_tgl")
+}
+
+model user_acl {
+  user_id          String   @id @db.VarChar(20)
+  permissions_json String   @db.LongText
+  updated_at       DateTime @db.DateTime(0)
+  users            users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "fk_user_acl_user")
+}
+
+model user_sessions {
+  token      String   @id @db.VarChar(64)
+  username   String   @db.VarChar(80)
+  expires_at DateTime @db.DateTime(0)
+
+  @@index([expires_at], map: "idx_sess_exp")
+}
+
+model users {
+  id           String         @id @db.VarChar(20)
+  username     String         @unique(map: "uq_users_username") @db.VarChar(80)
+  password     String         @db.VarChar(255)
+  nama         String         @db.VarChar(150)
+  role         String         @default("Petugas") @db.VarChar(30)
+  unit         String         @default("") @db.VarChar(120)
+  status       String         @default("Aktif") @db.VarChar(20)
+  foto         String?        @db.MediumText
+  dibuat_pada  DateTime?      @db.Date
+  eval_modules eval_modules[]
+  eval_users   eval_users[]
+  user_acl     user_acl?
+}
+
+enum app_refs_jenis {
+  status
+  prioritas
+  kategori
+  modul
+  petugas
+}
+
+enum inventory_archive_requests_entity_type {
+  asset
+  room
+}
+
+enum inventory_master_data_catalog_type {
+  location
+  category
+  brand
+  model
+  vendor
+  status
+}
+
+enum inventory_network_files_entity_type {
+  topology
+  request
+}
+
+enum inventory_proposals_proposal_type {
+  pc
+  network
+  upgrade
+  software
+  other
+}
+
+enum inventory_role_assignments_inventory_role {
+  technician
+  head
+  reporter
+}
+
+enum inventory_asset_history_event_type {
+  repair
+  move
+  upgrade
+  maintenance
+  note
+}
+
+enum inventory_asset_verifications_result {
+  found
+  missing
+  damaged
+  relocated
+}
+
+enum inventory_disposal_files_file_kind {
+  photo
+  handover
+}
+
+enum inventory_network_requests_request_type {
+  new_point
+  add_point
+  relocation
+}
+
+enum inventory_pm_schedules_frequency {
+  weekly
+  monthly
+  quarterly
+  semiannual
+  annual
+}
+
+enum inventory_stock_movements_movement_type {
+  receipt
+  issue
+}
+
+enum pic_ticket_assignments_assignment_source {
+  Otomatis
+  Manual
+}
+
+enum inventory_maintenance_records_maintenance_type {
+  preventive
+  corrective
+}
+
+enum inventory_network_files_file_kind {
+  diagram
+  work_photo
+  connectivity_test
+  handover
+}
+
+enum inventory_network_points_point_type {
+  data
+  voice
+  access_point
+  cctv
+  other
+}
+
+enum pic_groups_status {
+  Aktif
+  Nonaktif
+}
+
+enum pic_rooms_status {
+  Aktif
+  Nonaktif
+}
+
+enum ruangan_status {
+  Aktif
+  Nonaktif
+}
+
+enum inventory_disposal_requests_status {
+  pending
+  approved
+  rejected
+}
+
+enum pic_room_accounts_status {
+  Aktif
+  Nonaktif
+}
+
+enum pic_workspace_logbook_status {
+  Progress
+  Done
+  Problem
+}
+
+enum inventory_archive_requests_status {
+  pending
+  approved
+  rejected
+}
+
+enum inventory_asset_verifications_status {
+  pending
+  confirmed
+  rejected
+}
+
+enum inventory_procurement_requests_priority {
+  low
+  normal
+  high
+  urgent
+}
+
+enum inventory_proposals_status {
+  pending
+  approved
+  rejected
+}
+
+enum inventory_ip_allocations_allocation_type {
+  static
+  reserved
+}
+
+enum inventory_network_points_status {
+  active
+  inactive
+  faulty
+}
+
+enum inventory_network_requests_priority {
+  low
+  normal
+  high
+  urgent
+}
+
+enum inventory_procurement_requests_status {
+  submitted
+  approved
+  processing
+  received
+  rejected
+}
+
+enum inventory_ip_allocations_status {
+  allocated
+  reserved
+  released
+}
+
+enum inventory_network_incidents_status {
+  open
+  in_progress
+  resolved
+}
+
+enum inventory_external_services_status {
+  sent
+  returned
+}
+
+enum inventory_software_status {
+  active
+  inactive
+}
+
+enum inventory_network_requests_status {
+  submitted
+  approved
+  scheduled
+  in_progress
+  completed
+  rejected
+}
+
+enum inventory_network_requests_point_type {
+  data
+  voice
+  access_point
+  cctv
+  other
+}
+
+enum inventory_assets_status {
+  active
+  archived
+}
